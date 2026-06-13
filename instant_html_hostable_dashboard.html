@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metabolic Health Landscape of India</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel for browser-side JSX compilation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Styling scrollbar for smooth visual aesthetic inside state list */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(20, 184, 166, 0.3);
+      border-radius: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(20, 184, 166, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect } = React;
+
+    const Icons = {
+      Heart: () => (
+        <svg className="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg>
+      ),
+      Activity: () => (
+        <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      ),
+      MapPin: () => (
+        <svg className="w-5 h-5 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      ),
+      Sliders: () => (
+        <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+      ),
+      Copy: ({ className = "w-5 h-5" }) => (
+        <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+        </svg>
+      ),
+      Check: () => (
+        <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+        </svg>
+      ),
+      Share: () => (
+        <svg className="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 10.742l4.816-2.408m0 5.332l-4.816-2.408m12.332-1.29l.012-.012c.11-.11.163-.262.146-.412a.5.5 0 00-.38-.38c-.15-.017-.302.036-.412.146l-.012.012M19 12a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      ),
+      Info: () => (
+        <svg className="w-4 h-4 text-slate-400 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
+      Close: () => (
+        <svg className="w-6 h-6 text-slate-400 hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      ),
+      Globe: () => (
+        <svg className="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3.6 9h16.8M3.6 15h16.8M12 3a15.3 15.3 0 014 9 15.3 15.3 0 01-4 9 15.3 15.3 0 01-4-9 15.3 15.3 0 014-9z" />
+        </svg>
+      )
+    };
+
+    const STATE_HEALTH_DATA = [
+      { name: 'Kerala', region: 'South', diabetes: 24.1, prediabetes: 18.2, hypertension: 38.5, overweight: 32.4, healthy: 41.2 },
+      { name: 'Tamil Nadu', region: 'South', diabetes: 20.3, prediabetes: 16.8, hypertension: 33.1, overweight: 30.2, healthy: 43.6 },
+      { name: 'Punjab', region: 'North', diabetes: 18.4, prediabetes: 15.5, hypertension: 35.7, overweight: 34.1, healthy: 42.0 },
+      { name: 'Delhi NCR', region: 'North', diabetes: 22.8, prediabetes: 17.9, hypertension: 34.5, overweight: 35.9, healthy: 39.1 },
+      { name: 'Maharashtra', region: 'West', diabetes: 14.2, prediabetes: 15.1, hypertension: 29.8, overweight: 25.4, healthy: 51.5 },
+      { name: 'Gujarat', region: 'West', diabetes: 13.9, prediabetes: 14.5, hypertension: 28.9, overweight: 24.8, healthy: 52.8 },
+      { name: 'West Bengal', region: 'East', diabetes: 16.1, prediabetes: 15.2, hypertension: 31.4, overweight: 22.1, healthy: 50.4 },
+      { name: 'Karnataka', region: 'South', diabetes: 15.6, prediabetes: 16.0, hypertension: 30.5, overweight: 26.3, healthy: 49.6 },
+      { name: 'Uttar Pradesh', region: 'Central', diabetes: 10.2, prediabetes: 13.6, hypertension: 26.4, overweight: 19.8, healthy: 58.2 },
+      { name: 'Bihar', region: 'East', diabetes: 8.9, prediabetes: 12.1, hypertension: 24.2, overweight: 15.3, healthy: 62.4 },
+      { name: 'Madhya Pradesh', region: 'Central', diabetes: 9.5, prediabetes: 12.8, hypertension: 25.8, overweight: 18.2, healthy: 60.1 },
+      { name: 'Rajasthan', region: 'North', diabetes: 11.1, prediabetes: 13.2, hypertension: 27.1, overweight: 20.4, healthy: 57.8 }
+    ];
+
+    function App() {
+      // Public Health Dashboard Filters
+      const [activeRegion, setActiveRegion] = useState('All'); 
+      const [activeAgeGroup, setActiveAgeGroup] = useState('All'); 
+      const [activeActivity, setActiveActivity] = useState('All'); 
+
+      // Personal Metabolic Risk Estimator inputs
+      const [userAge, setUserAge] = useState(38);
+      const [userBmi, setUserBmi] = useState(24.2);
+      const [familyHistory, setFamilyHistory] = useState(true);
+      const [userActivity, setUserActivity] = useState('Moderate'); 
+      const [userSugarIntake, setUserSugarIntake] = useState('Moderate'); 
+
+      // Embed Configuration Modal state
+      const [showEmbedModal, setShowEmbedModal] = useState(false);
+      const [copied, setCopied] = useState(false);
+      const [embedTheme, setEmbedTheme] = useState('dark');
+      const [embedWidth, setEmbedWidth] = useState('100%');
+      const [embedHeight, setEmbedHeight] = useState('750');
+
+      // Interactive UI helpers
+      const [searchTerm, setSearchTerm] = useState('');
+      const [sortBy, setSortBy] = useState('diabetes'); 
+
+      const computedMetrics = useMemo(() => {
+        let diabetes = 11.4;
+        let prediabetes = 15.3;
+        let hypertension = 35.5;
+
+        if (activeRegion === 'Urban') {
+          diabetes *= 1.45;
+          prediabetes *= 1.2;
+          hypertension *= 1.25;
+        } else if (activeRegion === 'Rural') {
+          diabetes *= 0.75;
+          prediabetes *= 0.85;
+          hypertension *= 0.85;
+        }
+
+        if (activeAgeGroup === '20-39') {
+          diabetes *= 0.45;
+          prediabetes *= 0.75;
+          hypertension *= 0.5;
+        } else if (activeAgeGroup === '40-59') {
+          diabetes *= 1.35;
+          prediabetes *= 1.4;
+          hypertension *= 1.2;
+        } else if (activeAgeGroup === '60+') {
+          diabetes *= 1.95;
+          prediabetes *= 1.1;
+          hypertension *= 1.7;
+        }
+
+        if (activeActivity === 'Sedentary') {
+          diabetes *= 1.3;
+          prediabetes *= 1.15;
+          hypertension *= 1.2;
+        } else if (activeActivity === 'Active') {
+          diabetes *= 0.75;
+          prediabetes *= 0.8;
+          hypertension *= 0.8;
+        }
+
+        diabetes = Math.min(Math.max(diabetes, 4.2), 34.5);
+        prediabetes = Math.min(Math.max(prediabetes, 6.5), 24.8);
+        hypertension = Math.min(Math.max(hypertension, 12.0), 58.2);
+
+        const healthy = Math.max(100 - (diabetes + prediabetes + (hypertension * 0.45)), 35.0); 
+
+        return {
+          diabetes: parseFloat(diabetes.toFixed(1)),
+          prediabetes: parseFloat(prediabetes.toFixed(1)),
+          hypertension: parseFloat(hypertension.toFixed(1)),
+          healthy: parseFloat(healthy.toFixed(1))
+        };
+      }, [activeRegion, activeAgeGroup, activeActivity]);
+
+      const personalRisk = useMemo(() => {
+        let score = 15; 
+
+        if (userAge >= 25 && userAge < 35) score += 5;
+        else if (userAge >= 35 && userAge < 45) score += 15;
+        else if (userAge >= 45 && userAge < 55) score += 25;
+        else if (userAge >= 55) score += 35;
+
+        if (userBmi >= 23 && userBmi < 25) score += 15;
+        else if (userBmi >= 25 && userBmi < 30) score += 28;
+        else if (userBmi >= 30) score += 40;
+
+        if (familyHistory) score += 20;
+
+        if (userActivity === 'Sedentary') score += 15;
+        else if (userActivity === 'Moderate') score += 5;
+        else if (userActivity === 'High') score -= 5;
+
+        if (userSugarIntake === 'High') score += 15;
+        else if (userSugarIntake === 'Moderate') score += 5;
+        else if (userSugarIntake === 'Low') score -= 5;
+
+        const finalScore = Math.min(Math.max(score, 5), 98);
+
+        let level = 'Low Risk';
+        let color = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+        let accentColor = '#34d399';
+        if (finalScore >= 35 && finalScore < 65) {
+          level = 'Moderate Risk';
+          color = 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+          accentColor = '#fbbf24';
+        } else if (finalScore >= 65) {
+          level = 'High Risk';
+          color = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+          accentColor = '#f87171';
+        }
+
+        return { score: finalScore, level, color, accentColor };
+      }, [userAge, userBmi, familyHistory, userActivity, userSugarIntake]);
+
+      const embedCode = useMemo(() => {
+        const baseUrl = window.location.href.split('?')[0];
+        return `<iframe src="${baseUrl}" width="${embedWidth}" height="${embedHeight}px" style="border:none; border-radius:12px; background:${embedTheme === 'dark' ? '#0f172a' : '#ffffff'};" title="Indian Metabolic Health Dashboard"></iframe>`;
+      }, [embedTheme, embedWidth, embedHeight]);
+
+      const copyToClipboard = () => {
+        navigator.clipboard.writeText(embedCode).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        });
+      };
+
+      const filteredStates = useMemo(() => {
+        return STATE_HEALTH_DATA.filter(state => 
+          state.name.toLowerCase().includes(searchTerm.toLowerCase())
+        ).sort((a, b) => b[sortBy] - a[sortBy]);
+      }, [searchTerm, sortBy]);
+
+      return (
+        <div className="min-h-screen p-4 sm:p-6 lg:p-8">
+          <div className="max-w-7xl mx-auto space-y-6">
+            
+            {/* Header Area */}
+            <header className="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-900/60 border border-slate-800 rounded-2xl p-5 gap-4 backdrop-blur-md">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <span className="inline-block w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span className="text-xs font-bold text-teal-400 uppercase tracking-widest">National Health Observatory</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white bg-gradient-to-r from-teal-200 via-emerald-300 to-cyan-200 bg-clip-text text-transparent">
+                  Metabolic Health Landscape of India
+                </h1>
+                <p className="text-slate-400 text-sm max-w-2xl">
+                  Analyzing key biomarkers of diabetes, pre-diabetes, and sugar metabolic patterns across diverse demographies.
+                </p>
+              </div>
+              
+              <button 
+                onClick={() => setShowEmbedModal(true)}
+                className="flex items-center space-x-2 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white font-medium px-4 py-2.5 rounded-xl shadow-lg transition-all duration-300 hover:scale-105 active:scale-95 text-sm"
+              >
+                <Icons.Share />
+                <span>Embed Dashboard</span>
+              </button>
+            </header>
+
+            {}
+            <section className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-900/40 p-4 border border-slate-800/80 rounded-2xl">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                  <Icons.MapPin /> Geographic Slice
+                </label>
+                <div className="grid grid-cols-3 gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800/50">
+                  {['All', 'Urban', 'Rural'].map((reg) => (
+                    <button
+                      key={reg}
+                      onClick={() => setActiveRegion(reg)}
+                      className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        activeRegion === reg 
+                          ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' 
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent'
+                      }`}
+                    >
+                      {reg}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                  <Icons.Sliders /> Age Cohorts
+                </label>
+                <div className="grid grid-cols-4 gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800/50">
+                  {['All', '20-39', '40-59', '60+'].map((age) => (
+                    <button
+                      key={age}
+                      onClick={() => setActiveAgeGroup(age)}
+                      className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        activeAgeGroup === age 
+                          ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' 
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent'
+                      }`}
+                    >
+                      {age}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                  <Icons.Activity /> Lifestyle Modifiers
+                </label>
+                <div className="grid grid-cols-3 gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800/50">
+                  {['All', 'Sedentary', 'Active'].map((act) => (
+                    <button
+                      key={act}
+                      onClick={() => setActiveActivity(act)}
+                      className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        activeActivity === act 
+                          ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' 
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent'
+                      }`}
+                    >
+                      {act}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Quick Metrics Section */}
+            <section className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="bg-slate-900/50 border border-emerald-500/20 hover:border-emerald-500/40 transition-all rounded-2xl p-5 relative overflow-hidden group">
+                <div className="absolute right-[-10px] top-[-10px] w-24 h-24 bg-emerald-500/5 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
+                <div className="flex justify-between items-start">
+                  <span className="text-emerald-400 text-xs font-bold tracking-wider uppercase bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">Metabolically Optimal</span>
+                  <Icons.Activity />
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-extrabold text-white">{computedMetrics.healthy}%</h3>
+                  <p className="text-slate-400 text-xs mt-1">Healthy Population Profile</p>
+                </div>
+                <div className="mt-3 bg-slate-950 rounded-lg p-1.5 border border-slate-800 text-[10px] text-slate-400">
+                  Showcases zero metabolic anomalies, balanced sugar response.
+                </div>
+              </div>
+
+              <div className="bg-slate-900/50 border border-amber-500/20 hover:border-amber-500/40 transition-all rounded-2xl p-5 relative overflow-hidden group">
+                <div className="absolute right-[-10px] top-[-10px] w-24 h-24 bg-amber-500/5 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
+                <div className="flex justify-between items-start">
+                  <span className="text-amber-400 text-xs font-bold tracking-wider uppercase bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">Imp. Glucose Toler.</span>
+                  <span className="text-amber-500 font-bold text-xs">A1c (5.7-6.4)</span>
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-extrabold text-white">{computedMetrics.prediabetes}%</h3>
+                  <p className="text-slate-400 text-xs mt-1">Pre-Diabetes Prevalence</p>
+                </div>
+                <div className="mt-3 bg-slate-950 rounded-lg p-1.5 border border-slate-800 text-[10px] text-slate-400">
+                  Crucial phase where dynamic changes can reverse the diabetic cycle.
+                </div>
+              </div>
+
+              <div className="bg-slate-900/50 border border-rose-500/20 hover:border-rose-500/40 transition-all rounded-2xl p-5 relative overflow-hidden group">
+                <div className="absolute right-[-10px] top-[-10px] w-24 h-24 bg-rose-500/5 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
+                <div className="flex justify-between items-start">
+                  <span className="text-rose-400 text-xs font-bold tracking-wider uppercase bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">Hyperglycemic</span>
+                  <Icons.Heart />
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-extrabold text-white">{computedMetrics.diabetes}%</h3>
+                  <p className="text-slate-400 text-xs mt-1">T2 Diabetes Prevalence</p>
+                </div>
+                <div className="mt-3 bg-slate-950 rounded-lg p-1.5 border border-slate-800 text-[10px] text-slate-400">
+                  Corresponds to roughly 101 Million diagnosed & undiagnosed citizens.
+                </div>
+              </div>
+
+              <div className="bg-slate-900/50 border border-cyan-500/20 hover:border-cyan-500/40 transition-all rounded-2xl p-5 relative overflow-hidden group">
+                <div className="absolute right-[-10px] top-[-10px] w-24 h-24 bg-cyan-500/5 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
+                <div className="flex justify-between items-start">
+                  <span className="text-cyan-400 text-xs font-bold tracking-wider uppercase bg-cyan-500/10 px-2 py-0.5 rounded-md border border-cyan-500/20">Elevated BP</span>
+                  <Icons.Globe />
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-extrabold text-white">{computedMetrics.hypertension}%</h3>
+                  <p className="text-slate-400 text-xs mt-1">Hypertension Baseline</p>
+                </div>
+                <div className="mt-3 bg-slate-950 rounded-lg p-1.5 border border-slate-800 text-[10px] text-slate-400">
+                  Co-exists as a high-risk multiplier with insulin resistance.
+                </div>
+              </div>
+            </section>
+
+            {}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              {/* Left Column (Main Stats Map) */}
+              <div className="lg:col-span-7 space-y-6">
+                
+                {/* Spectrum Chart */}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 space-y-6">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <h2 className="text-lg font-bold text-white">Dynamic Distribution Spectrum</h2>
+                      <p className="text-slate-400 text-xs">Visually mapping active demographics breakdown</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <span className="text-[11px] text-slate-400 flex items-center"><span className="w-2.5 h-2.5 bg-emerald-400 rounded-full inline-block mr-1"></span> Healthy</span>
+                      <span className="text-[11px] text-slate-400 flex items-center"><span className="w-2.5 h-2.5 bg-amber-400 rounded-full inline-block mr-1"></span> Pre-Diabetic</span>
+                      <span className="text-[11px] text-slate-400 flex items-center"><span className="w-2.5 h-2.5 bg-rose-400 rounded-full inline-block mr-1"></span> Diabetic</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="h-8 rounded-xl bg-slate-950 overflow-hidden flex border border-slate-800/50">
+                      <div 
+                        style={{ width: `${computedMetrics.healthy}%` }} 
+                        className="bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500 ease-out flex items-center justify-center text-[10px] font-bold text-slate-950"
+                      >
+                        {computedMetrics.healthy > 15 ? `${computedMetrics.healthy}%` : ''}
+                      </div>
+                      <div 
+                        style={{ width: `${computedMetrics.prediabetes}%` }} 
+                        className="bg-gradient-to-r from-amber-500 to-amber-400 transition-all duration-500 ease-out flex items-center justify-center text-[10px] font-bold text-slate-950 border-l border-slate-900"
+                      >
+                        {computedMetrics.prediabetes > 10 ? `${computedMetrics.prediabetes}%` : ''}
+                      </div>
+                      <div 
+                        style={{ width: `${computedMetrics.diabetes}%` }} 
+                        className="bg-gradient-to-r from-rose-500 to-rose-400 transition-all duration-500 ease-out flex items-center justify-center text-[10px] font-bold text-white border-l border-slate-900"
+                      >
+                        {computedMetrics.diabetes > 10 ? `${computedMetrics.diabetes}%` : ''}
+                      </div>
+                      <div 
+                        style={{ width: `${Math.max(0, 100 - computedMetrics.healthy - computedMetrics.prediabetes - computedMetrics.diabetes)}%` }} 
+                        className="bg-gradient-to-r from-indigo-600 to-slate-800 transition-all duration-500 ease-out flex items-center justify-center text-[10px] font-bold text-slate-300 border-l border-slate-900"
+                      >
+                        Other
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-950/80 border border-slate-800/60 rounded-xl p-4 space-y-3">
+                      <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">Demographic Core Findings</h4>
+                      <ul className="text-xs text-slate-400 space-y-2">
+                        <li className="flex items-start">
+                          <span className="text-teal-400 mr-2">✦</span>
+                          <span>The <strong className="text-slate-300">"Thin-Fat Phenotype"</strong> of Indians is evident as metabolic disorders arise even under healthy weight (Normal BMI &lt; 23).</span>
+                        </li>
+                        <li className="flex items-start">
+                          <span className="text-teal-400 mr-2">✦</span>
+                          <span>Prediabetes is higher than diabetes in almost all segments, offering a crucial target window for public health interventions.</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <div>
+                      <h2 className="text-lg font-bold text-white">State-Level Variations</h2>
+                      <p className="text-slate-400 text-xs">Correlating regional differences across India</p>
+                    </div>
+                    
+                    <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                      <input 
+                        type="text" 
+                        placeholder="Search state..." 
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="bg-slate-950 border border-slate-800 text-xs px-3 py-1.5 rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none focus:border-teal-500/50 w-full sm:w-36"
+                      />
+                      <select 
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
+                        className="bg-slate-950 border border-slate-800 text-xs px-3 py-1.5 rounded-xl text-slate-200 focus:outline-none focus:border-teal-500/50 cursor-pointer"
+                      >
+                        <option value="diabetes">Sort: Diabetes</option>
+                        <option value="prediabetes">Sort: Pre-Diabetes</option>
+                        <option value="healthy">Sort: Healthy</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="max-h-72 overflow-y-auto pr-1 space-y-2.5 custom-scrollbar">
+                    {filteredStates.map((state) => (
+                      <div key={state.name} className="bg-slate-950/60 hover:bg-slate-950 border border-slate-800/60 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200">
+                        <div>
+                          <h4 className="text-sm font-semibold text-white flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+                            {state.name}
+                            <span className="text-[10px] text-slate-500 bg-slate-800 px-1.5 py-0.5 rounded font-normal">{state.region} India</span>
+                          </h4>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 text-center sm:text-right min-w-[240px]">
+                          <div className="bg-slate-900/50 p-1.5 rounded-lg border border-slate-800/30">
+                            <p className="text-[10px] text-slate-500 uppercase tracking-wider">Diabetes</p>
+                            <p className="text-xs font-bold text-rose-400">{state.diabetes}%</p>
+                          </div>
+                          <div className="bg-slate-900/50 p-1.5 rounded-lg border border-slate-800/30">
+                            <p className="text-[10px] text-slate-500 uppercase tracking-wider">Pre-Diab</p>
+                            <p className="text-xs font-bold text-amber-400">{state.prediabetes}%</p>
+                          </div>
+                          <div className="bg-slate-900/50 p-1.5 rounded-lg border border-slate-800/30">
+                            <p className="text-[10px] text-slate-500 uppercase tracking-wider">Healthy</p>
+                            <p className="text-xs font-bold text-emerald-400">{state.healthy}%</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+
+              {}
+              <div className="lg:col-span-5 space-y-6">
+                
+                <div className="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-2xl relative">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-teal-500/5 rounded-full filter blur-xl"></div>
+                  
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                      <span className="flex items-center justify-center w-6 h-6 rounded-lg bg-teal-500/10 text-teal-400 text-xs">★</span>
+                      Metabolic Risk Profiler
+                    </h2>
+                    <p className="text-slate-400 text-xs">Estimate individual metabolic liability under Indian physiological cohorts</p>
+                  </div>
+
+                  {/* Input Fields */}
+                  <div className="space-y-4">
+                    
+                    {/* Age Range */}
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-slate-400">Age: <strong className="text-slate-200">{userAge} years</strong></span>
+                        <span className="text-slate-500">20 - 85 years</span>
+                      </div>
+                      <input 
+                        type="range" 
+                        min="20" 
+                        max="85" 
+                        value={userAge}
+                        onChange={(e) => setUserAge(parseInt(e.target.value))}
+                        className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-teal-500"
+                      />
+                    </div>
+
+                    {/* BMI Slider */}
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-slate-400">BMI: <strong className="text-slate-200">{userBmi} kg/m²</strong></span>
+                        <span className="text-slate-500">Normal Indian: &lt; 23</span>
+                      </div>
+                      <input 
+                        type="range" 
+                        min="16" 
+                        max="38" 
+                        step="0.1"
+                        value={userBmi}
+                        onChange={(e) => setUserBmi(parseFloat(e.target.value))}
+                        className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-teal-500"
+                      />
+                      <div className="flex justify-between text-[10px] text-slate-500 px-1">
+                        <span>Healthy (&lt;23)</span>
+                        <span>Overweight (23-25)</span>
+                        <span>Obese (&gt;25)</span>
+                      </div>
+                    </div>
+
+                    {/* Family History toggle */}
+                    <div className="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl border border-slate-800/40">
+                      <div className="space-y-0.5">
+                        <p className="text-xs font-semibold text-slate-200">Family History of Diabetes?</p>
+                        <p className="text-[10px] text-slate-500">Both parents, siblings, or grandparents</p>
+                      </div>
+                      <button 
+                        onClick={() => setFamilyHistory(!familyHistory)}
+                        className={`w-12 h-6 flex items-center rounded-full p-1 duration-300 cursor-pointer ${
+                          familyHistory ? 'bg-teal-500' : 'bg-slate-800'
+                        }`}
+                      >
+                        <div className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+                          familyHistory ? 'translate-x-6' : 'translate-x-0'
+                        }`}></div>
+                      </button>
+                    </div>
+
+                    {/* Sugar level selector */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-400">Dietary Refined Sugar / Simple Carb Intake</label>
+                      <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800/50">
+                        {['Low', 'Moderate', 'High'].map((lvl) => (
+                          <button
+                            key={lvl}
+                            onClick={() => setUserSugarIntake(lvl)}
+                            className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
+                              userSugarIntake === lvl 
+                                ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' 
+                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent'
+                            }`}
+                          >
+                            {lvl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Exercise level selector */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-400">Individual Physical Activity Level</label>
+                      <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800/50">
+                        {['Sedentary', 'Moderate', 'High'].map((act) => (
+                          <button
+                            key={act}
+                            onClick={() => setUserActivity(act)}
+                            className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
+                              userActivity === act 
+                                ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30' 
+                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent'
+                            }`}
+                          >
+                            {act}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* Calculations Display */}
+                  <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-xs">Dynamic Analysis Metric</span>
+                      <span className={`text-xs px-2.5 py-0.5 rounded-full border font-extrabold ${personalRisk.color}`}>
+                        {personalRisk.level}
+                      </span>
+                    </div>
+
+                    {/* Radial SVG Gauge */}
+                    <div className="flex flex-col items-center py-2 space-y-2">
+                      <div className="relative w-40 h-24">
+                        <svg className="w-full h-full" viewBox="0 0 100 50">
+                          <path 
+                            d="M 10 50 A 40 40 0 0 1 90 50" 
+                            fill="none" 
+                            stroke="#1e293b" 
+                            strokeWidth="10" 
+                            strokeLinecap="round"
+                          />
+                          <path 
+                            d="M 10 50 A 40 40 0 0 1 90 50" 
+                            fill="none" 
+                            stroke="url(#riskGradient)" 
+                            strokeWidth="10" 
+                            strokeDasharray="126"
+                            strokeDashoffset={126 - (126 * personalRisk.score) / 100}
+                            strokeLinecap="round"
+                            className="transition-all duration-1000 ease-out"
+                          />
+                          <defs>
+                            <linearGradient id="riskGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                              <stop offset="0%" stopColor="#10b981" />
+                              <stop offset="50%" stopColor="#f59e0b" />
+                              <stop offset="100%" stopColor="#ef4444" />
+                            </linearGradient>
+                          </defs>
+                        </svg>
+                        
+                        <div className="absolute inset-0 flex flex-col justify-end items-center pb-1">
+                          <span className="text-2xl font-black text-white">{personalRisk.score}%</span>
+                          <span className="text-[10px] text-slate-400 font-medium uppercase tracking-widest">Risk Index</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-800/80 pt-3">
+                      <h4 className="text-xs font-bold text-slate-300 mb-1 flex items-center gap-1">
+                        <Icons.Info /> Personalized Pathway
+                      </h4>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        {personalRisk.score < 35 && "Excellent! Your low profile suggests solid preventative metrics. Maintain high physical output to counteract metabolic adaptations."}
+                        {personalRisk.score >= 35 && personalRisk.score < 65 && "Moderate dynamic risk detected. Focus on keeping BMI below 23 (ideal Indian threshold) and minimizing high glycemic foods to safeguard insulin health."}
+                        {personalRisk.score >= 65 && "Elevated metabolic markers detected. Highly advise consulting a clinical nutritionist, incorporating resistance training to clear visceral sugars, and checking HbA1c periodically."}
+                      </p>
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </section>
+
+            {}
+            <section className="bg-slate-900/20 border border-slate-800 rounded-2xl p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="w-2 h-2 rounded-full bg-teal-400"></span>
+                <h3 className="text-md font-bold text-white">The Indian Phenotype: Metabolic Deep Dive</h3>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800/50 space-y-2">
+                  <span className="text-emerald-400 font-extrabold text-xs tracking-wider uppercase bg-emerald-500/10 px-2 py-0.5 rounded-md">Healthy Cohorts</span>
+                  <p className="text-slate-300 text-xs font-semibold pt-1">The Golden Standards</p>
+                  <p className="text-slate-400 text-xs leading-relaxed">
+                    Characterized by low visceral fat deposition, balanced insulin response, fasting blood glucose &lt; 100 mg/dL, and an active physical lifestyle consisting of at least 150 minutes of physical engagement weekly.
+                  </p>
+                </div>
+
+                <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800/50 space-y-2">
+                  <span className="text-amber-400 font-extrabold text-xs tracking-wider uppercase bg-amber-500/10 px-2 py-0.5 rounded-md">Pre-Diabetic Phenotype</span>
+                  <p className="text-slate-300 text-xs font-semibold pt-1">Early Impairments</p>
+                  <p className="text-slate-400 text-xs leading-relaxed">
+                    Characterized by early stage peripheral insulin resistance. Glucose ranges between 100-125 mg/dL during fasting. Muscle groups begin downregulating glucose uptake receptors, generally amplified by refined carb diets.
+                  </p>
+                </div>
+
+                <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800/50 space-y-2">
+                  <span className="text-rose-400 font-extrabold text-xs tracking-wider uppercase bg-rose-500/10 px-2 py-0.5 rounded-md">Type-2 Diabetes</span>
+                  <p className="text-slate-300 text-xs font-semibold pt-1">Chronic High Profile</p>
+                  <p className="text-slate-400 text-xs leading-relaxed">
+                    Persistent cellular resistance accompanied by gradual beta-cell fatigue in the pancreas. Diagnosed with fasting glucose &ge; 126 mg/dL or HbA1c &ge; 6.5%. Risk multipliers increase cardiovascular implications.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {}
+            {showEmbedModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 space-y-6 relative animate-in fade-in zoom-in-95 duration-200">
+                  
+                  <button 
+                    onClick={() => setShowEmbedModal(false)}
+                    className="absolute top-4 right-4 p-1 hover:bg-slate-800 rounded-lg transition-all"
+                  >
+                    <Icons.Close />
+                  </button>
+
+                  <div className="space-y-1">
+                    <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                      <Icons.Share /> Generate Embed Code
+                    </h3>
+                    <p className="text-slate-400 text-xs">
+                      Configure and grab the HTML code snippet to host this responsive tracker anywhere on your website.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800/60">
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400 font-semibold uppercase">Widget Theme</label>
+                      <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-xl">
+                        <button 
+                          onClick={() => setEmbedTheme('dark')}
+                          className={`py-1 text-xs font-bold rounded-lg transition-all ${embedTheme === 'dark' ? 'bg-slate-800 text-white' : 'text-slate-400'}`}
+                        >
+                          Dark
+                        </button>
+                        <button 
+                          onClick={() => setEmbedTheme('light')}
+                          className={`py-1 text-xs font-bold rounded-lg transition-all ${embedTheme === 'light' ? 'bg-slate-800 text-white' : 'text-slate-400'}`}
+                        >
+                          Light
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400 font-semibold uppercase">Width (Responsive)</label>
+                      <input 
+                        type="text" 
+                        value={embedWidth} 
+                        onChange={(e) => setEmbedWidth(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 text-xs px-3 py-1.5 rounded-xl text-slate-200 focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-400 font-semibold uppercase">Height (Pixels)</label>
+                      <input 
+                        type="number" 
+                        value={embedHeight} 
+                        onChange={(e) => setEmbedHeight(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 text-xs px-3 py-1.5 rounded-xl text-slate-200 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-slate-400 font-semibold">HTML Embed Snippet</span>
+                      <button 
+                        onClick={copyToClipboard}
+                        className="flex items-center space-x-1 bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border border-teal-500/30 text-xs px-3 py-1.5 rounded-xl transition-all"
+                      >
+                        {copied ? <Icons.Check /> : <Icons.Copy className="w-3.5 h-3.5" />}
+                        <span>{copied ? 'Copied' : 'Copy Code'}</span>
+                      </button>
+                    </div>
+                    
+                    <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/80 max-h-36 overflow-auto">
+                      <code className="text-xs text-teal-400/90 break-all select-all font-mono">
+                        {embedCode}
+                      </code>
+                    </div>
+                  </div>
+
+                  <p className="text-[10px] text-slate-500 text-center">
+                    This widget automatically adapts dynamically to light/dark themes and maintains deep interactivity inside web contexts.
+                  </p>
+
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
